@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CiberRisk · Gestión de Riesgos Cibernéticos</title>
+<style>
+  :root{
+    --bg:#0B1220;
+    --panel:#111B2E;
+    --panel-2:#16223A;
+    --line:#22314D;
+    --text:#E8ECF3;
+    --muted:#8894AB;
+    --accent:#4C8DFF;
+    --accent-dim:#2C4E8C;
+    --crit:#E5484D;
+    --alto:#F0883E;
+    --mod:#F5C518;
+    --bajo:#3FB68B;
+    --mono:'IBM Plex Mono','SFMono-Regular',Consolas,monospace;
+    --sans:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:var(--sans);}
+  body{min-height:100vh;}
+  ::selection{background:var(--accent-dim);}
+
+  /* Layout */
+  .shell{display:flex;min-height:100vh;}
+  .sidebar{
+    width:220px;flex-shrink:0;background:var(--panel);border-right:1px solid var(--line);
+    display:flex;flex-direction:column;padding:20px 0;position:sticky;top:0;height:100vh;
+  }
+  .brand{padding:0 20px 18px 20px;border-bottom:1px solid var(--line);margin-bottom:10px;}
+  .brand .tag{font-family:var(--mono);font-size:10px;letter-spacing:2px;color:var(--accent);text-transform:uppercase;}
+  .brand h1{font-size:19px;margin:4px 0 2px 0;letter-spacing:-0.02em;}
+  .brand .sub{font-size:11px;color:var(--muted);}
+
+  nav{display:flex;flex-direction:column;gap:2px;padding:6px 10px;}
+  nav button{
+    all:unset;cursor:pointer;padding:10px 12px;border-radius:8px;font-size:13.5px;color:var(--muted);
+    display:flex;align-items:center;gap:10px;transition:background .15s,color .15s;
+  }
+  nav button .num{font-family:var(--mono);font-size:10.5px;color:var(--muted);width:16px;}
+  nav button:hover{background:var(--panel-2);color:var(--text);}
+  nav button.active{background:var(--accent-dim);color:#fff;}
+  nav button.active .num{color:#cfe0ff;}
+
+  .org-box{margin-top:auto;padding:14px 20px;border-top:1px solid var(--line);}
+  .org-box label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;}
+  .org-box input{
+    width:100%;margin-top:6px;background:var(--panel-2);border:1px solid var(--line);color:var(--text);
+    padding:8px 10px;border-radius:6px;font-size:12.5px;font-family:var(--sans);
+  }
+
+  .main{flex:1;padding:28px 36px 60px 36px;max-width:1180px;}
+  .view{display:none;}
+  .view.active{display:block;animation:fade .25s ease;}
+  @keyframes fade{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:translateY(0);}}
+
+  .view-head{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:22px;flex-wrap:wrap;gap:12px;}
+  .view-head .eyebrow{font-family:var(--mono);font-size:11px;color:var(--accent);letter-spacing:2px;text-transform:uppercase;margin-bottom:4px;}
+  .view-head h2{font-size:24px;margin:0;letter-spacing:-0.02em;}
+  .view-head p{color:var(--muted);font-size:13px;margin:6px 0 0 0;max-width:560px;}
+
+  .btn{
+    all:unset;cursor:pointer;background:var(--accent);color:#fff;padding:9px 16px;border-radius:7px;
+    font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:6px;
+  }
+  .btn:hover{background:#3d78e8;}
+  .btn.secondary{background:var(--panel-2);border:1px solid var(--line);color:var(--text);}
+  .btn.secondary:hover{border-color:var(--accent);}
+  .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--muted);}
+  .btn.danger{background:transparent;color:var(--crit);border:1px solid #4a2226;}
+  .btn.small{padding:6px 10px;font-size:12px;}
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;}
+
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:18px;}
+  .card h3{margin:0 0 14px 0;font-size:14px;color:var(--text);}
+  .card h3 .hint{color:var(--muted);font-weight:400;font-size:12px;}
+
+  .grid-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;}
+  .field label{display:block;font-size:11px;color:var(--muted);margin-bottom:5px;text-transform:uppercase;letter-spacing:.5px;}
+  .field input,.field select,.field textarea{
+    width:100%;background:var(--panel-2);border:1px solid var(--line);color:var(--text);
+    padding:9px 10px;border-radius:7px;font-size:13px;font-family:var(--sans);
+  }
+  .field textarea{resize:vertical;min-height:44px;}
+  .field input:focus,.field select:focus,.field textarea:focus{outline:2px solid var(--accent);outline-offset:1px;}
+
+  table{width:100%;border-collapse:collapse;font-size:12.5px;}
+  th{
+    text-align:left;font-family:var(--mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.5px;
+    color:var(--muted);padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap;
+  }
+  td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top;}
+  tr:hover td{background:rgba(255,255,255,0.02);}
+  .empty-row td{color:var(--muted);text-align:center;padding:26px;font-style:italic;}
+
+  .pill{display:inline-block;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:700;font-family:var(--mono);}
+  .pill.crit{background:rgba(229,72,77,.15);color:var(--crit);}
+  .pill.alto{background:rgba(240,136,62,.15);color:var(--alto);}
+  .pill.mod{background:rgba(245,197,24,.15);color:var(--mod);}
+  .pill.bajo{background:rgba(63,182,139,.15);color:var(--bajo);}
+  .pill.neutral{background:var(--panel-2);color:var(--muted);}
+
+  .kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-bottom:18px;}
+  .kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;}
+  .kpi .label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;}
+  .kpi .value{font-family:var(--mono);font-size:28px;margin-top:6px;}
+  .kpi .value.crit{color:var(--crit);}
+  .kpi .value.alto{color:var(--alto);}
+  .kpi .value.bajo{color:var(--bajo);}
+  .kpi .sub{font-size:11px;color:var(--muted);margin-top:2px;}
+
+  .matrix{display:grid;grid-template-columns:70px repeat(3,1fr);gap:6px;max-width:520px;}
+  .matrix .cell{border-radius:8px;padding:14px 8px;text-align:center;font-family:var(--mono);}
+  .matrix .head{background:transparent;color:var(--muted);font-size:11px;display:flex;align-items:center;justify-content:center;}
+  .matrix .axis{background:transparent;color:var(--muted);font-size:11px;writing-mode:vertical-rl;display:flex;align-items:center;justify-content:center;}
+  .matrix .count{font-size:20px;font-weight:700;}
+  .matrix .r{font-size:10px;opacity:.75;}
+
+  .bars{display:flex;flex-direction:column;gap:10px;}
+  .bar-row{display:grid;grid-template-columns:90px 1fr 40px;align-items:center;gap:10px;font-size:12px;}
+  .bar-track{background:var(--panel-2);border-radius:6px;height:14px;overflow:hidden;}
+  .bar-fill{height:100%;border-radius:6px;}
+
+  .note-list{display:flex;flex-direction:column;gap:10px;}
+  .note{background:var(--panel-2);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:12.5px;}
+  .note .meta{color:var(--muted);font-size:10.5px;font-family:var(--mono);margin-bottom:4px;}
+
+  select.risk-select{min-width:220px;}
+  .reduction-up{color:var(--bajo);}
+  .reduction-down{color:var(--crit);}
+  .muted{color:var(--muted);}
+  .flex-between{display:flex;justify-content:space-between;align-items:center;}
+  .foot-note{font-size:11px;color:var(--muted);margin-top:8px;}
+
+  @media print{
+    .sidebar,.toolbar,.no-print{display:none !important;}
+    .main{padding:0;max-width:100%;}
+    body{background:#fff;color:#111;}
+    .card{border:1px solid #ccc;background:#fff;}
+  }
+</style>
+</head>
+<body>
+
+<div class="shell">
+  <aside class="sidebar no-print">
+    <div class="brand">
+      <div class="tag">Seguridad Informática · ITIZ3301</div>
+      <h1>CiberRisk</h1>
+      <div class="sub">Automatización de gestión de riesgos</div>
+    </div>
+    <nav id="nav">
+      <button data-view="activos" class="active"><span class="num">01</span> Valoración de activos</button>
+      <button data-view="riesgos"><span class="num">02</span> Identificación de riesgos</button>
+      <button data-view="tratamiento"><span class="num">03</span> Tratamiento del riesgo</button>
+      <button data-view="residual"><span class="num">04</span> Riesgo residual</button>
+      <button data-view="comunicacion"><span class="num">05</span> Comunicación y consulta</button>
+      <button data-view="monitoreo"><span class="num">06</span> Monitoreo y KPIs</button>
+    </nav>
+    <div class="org-box">
+      <label>Organización evaluada</label>
+      <input id="orgName" type="text" placeholder="Nombre de la organización" value="Organización Demo S.A.">
+    </div>
+  </aside>
+
+  <main class="main">
+
+    <!-- 01 ACTIVOS -->
+    <section class="view active" id="view-activos">
+      <div class="view-head">
+        <div>
+          <div class="eyebrow">Módulo 01</div>
+          <h2>Valoración de activos</h2>
+          <p>Registra y clasifica los activos de información. Cada activo se valora en Confidencialidad, Integridad y Disponibilidad (Alta / Media / Baja).</p>
+        </div>
+        <div class="toolbar no-print">
+          <button class="btn secondary small" onclick="exportJSON()">⭳ Exportar datos</button>
+          <label class="btn ghost small" style="cursor:pointer;">⭱ Importar datos<input type="file" accept="application/json" onchange="importJSON(event)" style="display:none;"></label>
+        </div>
+      </div>
+
+      <div class="card no-print">
+        <h3>Agregar activo</h3>
+        <div class="grid-form" id="assetForm">
+          <div class="field"><label>Nombre del activo</label><input id="a_nombre" placeholder="Ej. Base de datos de clientes"></div>
+          <div class="field"><label>Tipo</label>
+            <select id="a_tipo">
+              <option>Datos</option><option>Hardware</option><option>Software</option>
+              <option>Servicio</option><option>Personas</option><option>Proceso</option>
+            </select>
+          </div>
+          <div class="field"><label>Clasificación</label>
+            <select id="a_clasif"><option>Confidencial</option><option>Interno</option><option>Público</option></select>
+          </div>
+          <div class="field"><label>Confidencialidad</label><select id="a_c"><option>Alta</option><option>Media</option><option>Baja</option></select></div>
+          <div class="field"><label>Integridad</label><select id="a_i"><option>Alta</option><option>Media</option><option>Baja</option></select></div>
+          <div class="field"><label>Disponibilidad</label><select id="a_d"><option>Alta</option><option>Media</option><option>Baja</option></select></div>
+        </div>
+        <div style="margin-top:14px;"><button class="btn" onclick="addAsset()">+ Registrar activo</button></div>
+      </div>
+
+      <div class="card">
+        <h3>Inventario de activos <span class="hint">(<span id="assetCount">0</span> registrados)</span></h3>
+        <table>
+          <thead><tr><th>#</th><th>Activo</th><th>Tipo</th><th>Clasificación</th><th>C</th><th>I</th><th>D</th><th>Valor CIA</th><th class="no-print"></th></tr></thead>
+          <tbody id="assetTable"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 02 RIESGOS -->
+    <section class="view" id="view-riesgos">
+      <div class="view-head">
+        <div>
+          <div class="eyebrow">Módulo 02</div>
+          <h2>Identificación y análisis de riesgos</h2>
+          <p>Registra amenazas y vulnerabilidades por activo. El riesgo se calcula automáticamente como R = Probabilidad × Impacto.</p>
+        </div>
+      </div>
+
+      <div class="card no-print">
+        <h3>Registrar riesgo</h3>
+        <div class="grid-form">
+          <div class="field"><label>Activo afectado</label><select id="r_activo"></select></div>
+          <div class="field"><label>Amenaza</label><input id="r_amenaza" placeholder="Ej. Ataque de ransomware"></div>
+          <div class="field"><label>Vulnerabilidad asociada</label><input id="r_vuln" placeholder="Ej. Parches desactualizados"></div>
+          <div class="field"><label>Probabilidad (1-3)</label>
+            <select id="r_prob"><option value="1">1 · Baja</option><option value="2">2 · Media</option><option value="3" selected>3 · Alta</option></select>
+          </div>
+          <div class="field"><label>Impacto (1-3)</label>
+            <select id="r_imp"><option value="1">1 · Bajo</option><option value="2">2 · Medio</option><option value="3" selected>3 · Alto</option></select>
+          </div>
+        </div>
+        <div style="margin-top:14px;"><button class="btn" onclick="addRisk()">+ Registrar riesgo</button></div>
+      </div>
+
+      <div class="card">
+        <div class="flex-between"><h3>Matriz de calor (Probabilidad × Impacto)</h3></div>
+        <div class="matrix" id="matrixGrid"></div>
+        <div class="foot-note">Crítico: 7–9 · Alto: 5–6 · Moderado: 3–4 · Bajo: 1–2</div>
+      </div>
+
+      <div class="card">
+        <h3>Registro de riesgos <span class="hint">(<span id="riskCount">0</span>)</span></h3>
+        <table>
+          <thead><tr><th>ID</th><th>Activo</th><th>Amenaza</th><th>Vulnerabilidad</th><th>P</th><th>I</th><th>R</th><th>Nivel</th><th class="no-print"></th></tr></thead>
+          <tbody id="riskTable"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 03 TRATAMIENTO -->
+    <section class="view" id="view-tratamiento">
+      <div class="view-head">
+        <div>
+          <div class="eyebrow">Módulo 03</div>
+          <h2>Tratamiento del riesgo</h2>
+          <p>Define la estrategia de respuesta (Mitigar, Transferir, Evitar, Aceptar), los controles propuestos y el responsable. Referencia: ISO/IEC 27002:2022.</p>
+        </div>
+      </div>
+      <div class="card">
+        <table>
+          <thead><tr><th>ID</th><th>Riesgo</th><th>Nivel</th><th>Estrategia</th><th>Controles propuestos</th><th>Responsable</th></tr></thead>
+          <tbody id="treatmentTable"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 04 RESIDUAL -->
+    <section class="view" id="view-residual">
+      <div class="view-head">
+        <div>
+          <div class="eyebrow">Módulo 04</div>
+          <h2>Cálculo de riesgo residual</h2>
+          <p>Tras aplicar los controles, reevalúa Probabilidad e Impacto para obtener el riesgo residual y medir la reducción lograda.</p>
+        </div>
+      </div>
+      <div class="card">
+        <table>
+          <thead><tr><th>ID</th><th>Riesgo</th><th>R inicial</th><th>P residual</th><th>I residual</th><th>R residual</th><th>Nivel residual</th><th>Reducción</th></tr></thead>
+          <tbody id="residualTable"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 05 COMUNICACION -->
+    <section class="view" id="view-comunicacion">
+      <div class="view-head">
+        <div>
+          <div class="eyebrow">Módulo 05</div>
+          <h2>Comunicación y consulta</h2>
+          <p>Registra observaciones o recomendaciones sobre cualquier riesgo y genera un reporte descargable para las partes interesadas.</p>
+        </div>
+        <div class="toolbar no-print"><button class="btn secondary" onclick="generateReport()">⭳ Generar reporte</button></div>
+      </div>
+
+      <div class="card no-print">
+        <h3>Nueva observación</h3>
+        <div class="grid-form">
+          <div class="field" style="grid-column:span 1;"><label>Riesgo relacionado</label><select id="c_riesgo" class="risk-select"></select></div>
+          <div class="field" style="grid-column:span 2;"><label>Observación / recomendación</label><textarea id="c_texto" placeholder="Escribe la observación..."></textarea></div>
+        </div>
+        <div style="margin-top:14px;"><button class="btn" onclick="addNote()">+ Agregar observación</button></div>
+      </div>
+
+      <div class="card">
+        <h3>Bitácora de observaciones</h3>
+        <div class="note-list" id="noteList"></div>
+      </div>
+    </section>
+
+    <!-- 06 MONITOREO -->
+    <section class="view" id="view-monitoreo">
+      <div class="view-head">
+        <div>
+          <div class="eyebrow">Módulo 06</div>
+          <h2>Monitoreo y KPIs</h2>
+          <p>Panel de seguimiento continuo del programa de gestión de riesgos.</p>
+        </div>
+        <div class="toolbar no-print"><button class="btn secondary" onclick="window.print()">🖶 Imprimir panel</button></div>
+      </div>
+
+      <div class="kpi-grid" id="kpiGrid"></div>
+
+      <div class="card">
+        <h3>Riesgos por nivel</h3>
+        <div class="bars" id="levelBars"></div>
+      </div>
+
+      <div class="card">
+        <h3>Riesgos por estrategia de tratamiento</h3>
+        <div class="bars" id="strategyBars"></div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+/* ---------- ESTADO EN MEMORIA ---------- */
+let assets = [];
+let risks = [];
+let notes = [];
+let seq = { asset:1, risk:1 };
+
+function uid(prefix, n){ return prefix + '-' + String(n).padStart(3,'0'); }
+
+/* ---------- SEED DE EJEMPLO (basado en la metodología propuesta) ---------- */
+function seedData(){
+  assets = [
+    {id:uid('A',1), nombre:'Base de datos de estudiantes/empleados', tipo:'Datos', clasif:'Confidencial', c:'Alta', i:'Alta', d:'Alta'},
+    {id:uid('A',2), nombre:'Servidor web institucional', tipo:'Hardware', clasif:'Interno', c:'Media', i:'Alta', d:'Alta'},
+    {id:uid('A',3), nombre:'Sistema ERP/CRM', tipo:'Software', clasif:'Confidencial', c:'Alta', i:'Alta', d:'Alta'},
+    {id:uid('A',4), nombre:'Copias de seguridad (backups)', tipo:'Datos', clasif:'Confidencial', c:'Alta', i:'Alta', d:'Alta'},
+  ];
+  seq.asset = 5;
+  risks = [
+    {id:uid('R',1), activo:'Base de datos de estudiantes/empleados', amenaza:'Ataque de ransomware', vuln:'Parches desactualizados, sin backups', p:3, imp:3, estrategia:'Mitigar', controles:'Backups offline cifrados, EDR, plan de respuesta a incidentes', responsable:'Jefe de TI', pRes:1, iRes:2},
+    {id:uid('R',2), activo:'Base de datos de estudiantes/empleados', amenaza:'Filtración de la base de datos', vuln:'Contraseñas débiles, sin MFA', p:3, imp:3, estrategia:'Mitigar', controles:'Cifrado de base de datos, RBAC, monitoreo de accesos', responsable:'Oficial de Seguridad', pRes:1, iRes:2},
+    {id:uid('R',3), activo:'Personal de TI y administradores', amenaza:'Phishing a personal con acceso privilegiado', vuln:'Falta de capacitación', p:3, imp:3, estrategia:'Mitigar', controles:'Capacitación anti-phishing, MFA, simulacros', responsable:'RRHH / Seguridad', pRes:2, iRes:2},
+    {id:uid('R',4), activo:'Sistema ERP/CRM', amenaza:'Acceso no autorizado', vuln:'Contraseñas débiles, sin MFA', p:2, imp:3, estrategia:'Mitigar', controles:'MFA en ERP, revisión periódica de privilegios', responsable:'Jefe de TI', pRes:1, iRes:2},
+    {id:uid('R',5), activo:'Servidor web institucional', amenaza:'Denegación de servicio (DDoS)', vuln:'Sin protección anti-DDoS', p:2, imp:3, estrategia:'Transferir', controles:'Servicio anti-DDoS (Cloudflare / AWS Shield)', responsable:'Proveedor externo', pRes:1, iRes:2},
+  ];
+  seq.risk = 6;
+  notes = [
+    {id:1, riesgo:uid('R',1), texto:'Se recomienda priorizar la implementación de backups 3-2-1 antes de 30 días por tratarse de riesgo crítico.', fecha:new Date().toLocaleDateString()},
+  ];
+}
+seedData();
+
+/* ---------- NAVEGACIÓN ---------- */
+document.getElementById('nav').addEventListener('click', e=>{
+  const btn = e.target.closest('button[data-view]');
+  if(!btn) return;
+  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById('view-'+btn.dataset.view).classList.add('active');
+  if(btn.dataset.view==='monitoreo') renderMonitoreo();
+});
+
+/* ---------- HELPERS DE RIESGO ---------- */
+function calcR(p,i){ return p*i; }
+function nivelDeR(r){
+  if(r>=7) return {label:'Crítico', cls:'crit'};
+  if(r>=5) return {label:'Alto', cls:'alto'};
+  if(r>=3) return {label:'Moderado', cls:'mod'};
+  return {label:'Bajo', cls:'bajo'};
+}
+function cvalScore(v){ return v==='Alta'?3:(v==='Media'?2:1); }
+
+/* ---------- ACTIVOS ---------- */
+function addAsset(){
+  const nombre = document.getElementById('a_nombre').value.trim();
+  if(!nombre){ alert('Ingresa el nombre del activo.'); return; }
+  assets.push({
+    id: uid('A', seq.asset++),
+    nombre,
+    tipo: document.getElementById('a_tipo').value,
+    clasif: document.getElementById('a_clasif').value,
+    c: document.getElementById('a_c').value,
+    i: document.getElementById('a_i').value,
+    d: document.getElementById('a_d').value,
+  });
+  document.getElementById('a_nombre').value='';
+  renderAll();
+}
+function deleteAsset(id){
+  assets = assets.filter(a=>a.id!==id);
+  renderAll();
+}
+function renderAssets(){
+  const tbody = document.getElementById('assetTable');
+  document.getElementById('assetCount').textContent = assets.length;
+  if(assets.length===0){ tbody.innerHTML = '<tr class="empty-row"><td colspan="9">Aún no hay activos registrados. Agrega el primero arriba.</td></tr>'; return; }
+  tbody.innerHTML = assets.map(a=>{
+    const val = cvalScore(a.c)+cvalScore(a.i)+cvalScore(a.d);
+    return `<tr>
+      <td class="muted">${a.id}</td>
+      <td><strong>${a.nombre}</strong></td>
+      <td>${a.tipo}</td>
+      <td>${a.clasif}</td>
+      <td>${a.c}</td><td>${a.i}</td><td>${a.d}</td>
+      <td><span class="pill neutral">${val}/9</span></td>
+      <td class="no-print"><button class="btn danger small" onclick="deleteAsset('${a.id}')">Eliminar</button></td>
+    </tr>`;
+  }).join('');
+
+  // refrescar selects que dependen de activos
+  const sel = document.getElementById('r_activo');
+  sel.innerHTML = assets.map(a=>`<option value="${a.nombre}">${a.nombre}</option>`).join('') || '<option value="">Registra un activo primero</option>';
+}
+
+/* ---------- RIESGOS ---------- */
+function addRisk(){
+  const activo = document.getElementById('r_activo').value;
+  const amenaza = document.getElementById('r_amenaza').value.trim();
+  const vuln = document.getElementById('r_vuln').value.trim();
+  if(!activo){ alert('Registra al menos un activo primero.'); return; }
+  if(!amenaza){ alert('Describe la amenaza.'); return; }
+  risks.push({
+    id: uid('R', seq.risk++),
+    activo, amenaza, vuln,
+    p: parseInt(document.getElementById('r_prob').value),
+    imp: parseInt(document.getElementById('r_imp').value),
+    estrategia:'', controles:'', responsable:'',
+    pRes:null, iRes:null
+  });
+  document.getElementById('r_amenaza').value='';
+  document.getElementById('r_vuln').value='';
+  renderAll();
+}
+function deleteRisk(id){
+  risks = risks.filter(r=>r.id!==id);
+  notes = notes.filter(n=>n.riesgo!==id);
+  renderAll();
+}
+function renderRisks(){
+  const tbody = document.getElementById('riskTable');
+  document.getElementById('riskCount').textContent = risks.length;
+  if(risks.length===0){ tbody.innerHTML = '<tr class="empty-row"><td colspan="9">Aún no hay riesgos registrados.</td></tr>'; return; }
+  tbody.innerHTML = risks.map(r=>{
+    const R = calcR(r.p,r.imp);
+    const nivel = nivelDeR(R);
+    return `<tr>
+      <td class="muted">${r.id}</td>
+      <td>${r.activo}</td>
+      <td><strong>${r.amenaza}</strong></td>
+      <td class="muted">${r.vuln||'—'}</td>
+      <td>${r.p}</td><td>${r.imp}</td>
+      <td><strong>${R}</strong></td>
+      <td><span class="pill ${nivel.cls}">${nivel.label}</span></td>
+      <td class="no-print"><button class="btn danger small" onclick="deleteRisk('${r.id}')">Eliminar</button></td>
+    </tr>`;
+  }).join('');
+
+  renderMatrix();
+
+  // select de comunicación
+  const csel = document.getElementById('c_riesgo');
+  csel.innerHTML = risks.map(r=>`<option value="${r.id}">${r.id} · ${r.amenaza}</option>`).join('') || '<option value="">Registra un riesgo primero</option>';
+}
+
+function renderMatrix(){
+  const grid = document.getElementById('matrixGrid');
+  const impLabels = ['Bajo (1)','Medio (2)','Alto (3)'];
+  const probLabels = ['Alta (3)','Media (2)','Baja (1)'];
+  const probVals = [3,2,1];
+  let html = '<div class="cell head"></div>';
+  impLabels.forEach(l=> html += `<div class="cell head">${l}</div>`);
+  probVals.forEach(pv=>{
+    html += `<div class="cell axis">${probLabels[3-pv]}</div>`;
+    for(let iv=1; iv<=3; iv++){
+      const r = pv*iv;
+      const nivel = nivelDeR(r);
+      const count = risks.filter(rk=>rk.p===pv && rk.imp===iv).length;
+      const bg = {crit:'rgba(229,72,77,.22)',alto:'rgba(240,136,62,.22)',mod:'rgba(245,197,24,.22)',bajo:'rgba(63,182,139,.22)'}[nivel.cls];
+      const fg = {crit:'var(--crit)',alto:'var(--alto)',mod:'var(--mod)',bajo:'var(--bajo)'}[nivel.cls];
+      html += `<div class="cell" style="background:${bg};color:${fg};">
+        <div class="count">${count}</div>
+        <div class="r">R=${r} · ${nivel.label}</div>
+      </div>`;
+    }
+  });
+  grid.innerHTML = html;
+}
+
+/* ---------- TRATAMIENTO ---------- */
+function renderTreatment(){
+  const tbody = document.getElementById('treatmentTable');
+  if(risks.length===0){ tbody.innerHTML = '<tr class="empty-row"><td colspan="6">No hay riesgos registrados aún. Ve al módulo 02.</td></tr>'; return; }
+  tbody.innerHTML = risks.map(r=>{
+    const R = calcR(r.p,r.imp);
+    const nivel = nivelDeR(R);
+    return `<tr>
+      <td class="muted">${r.id}</td>
+      <td>${r.amenaza}<div class="muted" style="font-size:11px;">${r.activo}</div></td>
+      <td><span class="pill ${nivel.cls}">${nivel.label} (${R})</span></td>
+      <td>
+        <select onchange="updateTreatment('${r.id}','estrategia',this.value)" style="background:var(--panel-2);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:6px;">
+          <option value="">Seleccionar…</option>
+          ${['Mitigar','Transferir','Evitar','Aceptar'].map(op=>`<option value="${op}" ${r.estrategia===op?'selected':''}>${op}</option>`).join('')}
+        </select>
+      </td>
+      <td><textarea onchange="updateTreatment('${r.id}','controles',this.value)" style="width:100%;min-height:40px;background:var(--panel-2);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:6px;font-size:12px;">${r.controles||''}</textarea></td>
+      <td><input onchange="updateTreatment('${r.id}','responsable',this.value)" value="${r.responsable||''}" style="width:100%;background:var(--panel-2);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:6px;font-size:12px;" placeholder="Responsable"></td>
+    </tr>`;
+  }).join('');
+}
+function updateTreatment(id, field, value){
+  const r = risks.find(x=>x.id===id);
+  if(r) r[field]=value;
+}
+
+/* ---------- RIESGO RESIDUAL ---------- */
+function renderResidual(){
+  const tbody = document.getElementById('residualTable');
+  if(risks.length===0){ tbody.innerHTML = '<tr class="empty-row"><td colspan="8">No hay riesgos registrados aún.</td></tr>'; return; }
+  tbody.innerHTML = risks.map(r=>{
+    const R = calcR(r.p,r.imp);
+    let residualCell;
+    if(r.pRes && r.iRes){
+      const Rres = calcR(r.pRes, r.iRes);
+      const nivelRes = nivelDeR(Rres);
+      const reduccion = Math.round(((R-Rres)/R)*100);
+      residualCell = `<td><strong>${Rres}</strong></td>
+        <td><span class="pill ${nivelRes.cls}">${nivelRes.label}</span></td>
+        <td class="${reduccion>=0?'reduction-up':'reduction-down'}">${reduccion>=0?'▼':'▲'} ${Math.abs(reduccion)}%</td>`;
+    } else {
+      residualCell = `<td class="muted">—</td><td class="muted">—</td><td class="muted">—</td>`;
+    }
+    return `<tr>
+      <td class="muted">${r.id}</td>
+      <td>${r.amenaza}</td>
+      <td>${R}</td>
+      <td>
+        <select onchange="updateResidual('${r.id}','pRes',this.value)" style="background:var(--panel-2);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:6px;">
+          <option value="">—</option>
+          ${[1,2,3].map(v=>`<option value="${v}" ${r.pRes==v?'selected':''}>${v}</option>`).join('')}
+        </select>
+      </td>
+      <td>
+        <select onchange="updateResidual('${r.id}','iRes',this.value)" style="background:var(--panel-2);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:6px;">
+          <option value="">—</option>
+          ${[1,2,3].map(v=>`<option value="${v}" ${r.iRes==v?'selected':''}>${v}</option>`).join('')}
+        </select>
+      </td>
+      ${residualCell}
+    </tr>`;
+  }).join('');
+}
+function updateResidual(id, field, value){
+  const r = risks.find(x=>x.id===id);
+  if(r) r[field] = value?parseInt(value):null;
+  renderResidual();
+}
+
+/* ---------- COMUNICACIÓN Y CONSULTA ---------- */
+function addNote(){
+  const riesgo = document.getElementById('c_riesgo').value;
+  const texto = document.getElementById('c_texto').value.trim();
+  if(!riesgo){ alert('Registra un riesgo primero.'); return; }
+  if(!texto){ alert('Escribe una observación.'); return; }
+  notes.push({id:Date.now(), riesgo, texto, fecha:new Date().toLocaleDateString()});
+  document.getElementById('c_texto').value='';
+  renderNotes();
+}
+function renderNotes(){
+  const list = document.getElementById('noteList');
+  if(notes.length===0){ list.innerHTML = '<div class="muted" style="font-style:italic;">Sin observaciones registradas.</div>'; return; }
+  list.innerHTML = notes.slice().reverse().map(n=>{
+    const r = risks.find(x=>x.id===n.riesgo);
+    return `<div class="note"><div class="meta">${n.fecha} · ${n.riesgo}${r? ' · '+r.amenaza:''}</div>${n.texto}</div>`;
+  }).join('');
+}
+
+function generateReport(){
+  const org = document.getElementById('orgName').value || 'Organización';
+  const fecha = new Date().toLocaleDateString();
+  let rows = risks.map(r=>{
+    const R = calcR(r.p,r.imp);
+    const nivel = nivelDeR(R).label;
+    const Rres = (r.pRes && r.iRes) ? calcR(r.pRes,r.iRes) : '—';
+    return `<tr><td>${r.id}</td><td>${r.activo}</td><td>${r.amenaza}</td><td>${R}</td><td>${nivel}</td><td>${r.estrategia||'—'}</td><td>${r.controles||'—'}</td><td>${Rres}</td></tr>`;
+  }).join('');
+  let notesRows = notes.map(n=>`<li><strong>${n.riesgo}</strong> (${n.fecha}): ${n.texto}</li>`).join('');
+  const html = `<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>Reporte de Riesgos - ${org}</title>
+  <style>body{font-family:Arial,sans-serif;margin:40px;color:#111;} h1{margin-bottom:0;} .sub{color:#666;margin-top:4px;}
+  table{width:100%;border-collapse:collapse;margin-top:20px;font-size:12px;} th,td{border:1px solid #ccc;padding:6px 8px;text-align:left;}
+  th{background:#f2f2f2;} h2{margin-top:36px;border-bottom:2px solid #333;padding-bottom:4px;}</style></head>
+  <body>
+  <h1>Reporte de Gestión de Riesgo Cibernético</h1>
+  <div class="sub">${org} · Generado el ${fecha}</div>
+  <h2>Resumen de riesgos</h2>
+  <table><thead><tr><th>ID</th><th>Activo</th><th>Amenaza</th><th>R inicial</th><th>Nivel</th><th>Estrategia</th><th>Controles propuestos</th><th>R residual</th></tr></thead>
+  <tbody>${rows || '<tr><td colspan="8">Sin riesgos registrados</td></tr>'}</tbody></table>
+  <h2>Observaciones y recomendaciones</h2>
+  <ul>${notesRows || '<li>Sin observaciones registradas</li>'}</ul>
+  </body></html>`;
+  const blob = new Blob([html], {type:'text/html'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `reporte_riesgos_${org.replace(/\s+/g,'_')}.html`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+/* ---------- MONITOREO ---------- */
+function renderMonitoreo(){
+  const total = risks.length;
+  const criticos = risks.filter(r=>calcR(r.p,r.imp)>=7);
+  const conTratamiento = risks.filter(r=>r.estrategia);
+  const criticosConTratamiento = criticos.filter(r=>r.estrategia);
+  const conResidual = risks.filter(r=>r.pRes && r.iRes);
+  let reduccionProm = 0;
+  if(conResidual.length){
+    reduccionProm = Math.round(conResidual.reduce((acc,r)=>{
+      const R = calcR(r.p,r.imp), Rres = calcR(r.pRes,r.iRes);
+      return acc + ((R-Rres)/R)*100;
+    },0)/conResidual.length);
+  }
+  const kpis = [
+    {label:'Total de activos', value:assets.length, cls:''},
+    {label:'Total de riesgos', value:total, cls:''},
+    {label:'Riesgos críticos', value:criticos.length, cls:'crit'},
+    {label:'% críticos con tratamiento', value: criticos.length? Math.round((criticosConTratamiento.length/criticos.length)*100)+'%':'—', cls:'bajo'},
+    {label:'% riesgos con tratamiento', value: total? Math.round((conTratamiento.length/total)*100)+'%':'—', cls:''},
+    {label:'Reducción promedio (residual)', value: conResidual.length? reduccionProm+'%':'—', cls:'bajo'},
+  ];
+  document.getElementById('kpiGrid').innerHTML = kpis.map(k=>`
+    <div class="kpi"><div class="label">${k.label}</div><div class="value ${k.cls}">${k.value}</div></div>
+  `).join('');
+
+  // barras por nivel
+  const levels = [
+    {label:'Crítico', cls:'crit', color:'var(--crit)'},
+    {label:'Alto', cls:'alto', color:'var(--alto)'},
+    {label:'Moderado', cls:'mod', color:'var(--mod)'},
+    {label:'Bajo', cls:'bajo', color:'var(--bajo)'},
+  ];
+  const maxCount = Math.max(1, ...levels.map(l=>risks.filter(r=>nivelDeR(calcR(r.p,r.imp)).label===l.label).length));
+  document.getElementById('levelBars').innerHTML = levels.map(l=>{
+    const count = risks.filter(r=>nivelDeR(calcR(r.p,r.imp)).label===l.label).length;
+    const pct = Math.round((count/maxCount)*100);
+    return `<div class="bar-row"><div>${l.label}</div><div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${l.color};"></div></div><div>${count}</div></div>`;
+  }).join('');
+
+  // barras por estrategia
+  const strategies = ['Mitigar','Transferir','Evitar','Aceptar','Sin definir'];
+  const stratColors = {'Mitigar':'var(--accent)','Transferir':'var(--mod)','Evitar':'var(--bajo)','Aceptar':'var(--muted)','Sin definir':'#3a4966'};
+  const maxS = Math.max(1, ...strategies.map(s=> s==='Sin definir'? risks.filter(r=>!r.estrategia).length : risks.filter(r=>r.estrategia===s).length));
+  document.getElementById('strategyBars').innerHTML = strategies.map(s=>{
+    const count = s==='Sin definir'? risks.filter(r=>!r.estrategia).length : risks.filter(r=>r.estrategia===s).length;
+    const pct = Math.round((count/maxS)*100);
+    return `<div class="bar-row"><div>${s}</div><div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${stratColors[s]};"></div></div><div>${count}</div></div>`;
+  }).join('');
+}
+
+/* ---------- EXPORTAR / IMPORTAR ---------- */
+function exportJSON(){
+  const data = { org: document.getElementById('orgName').value, assets, risks, notes, seq };
+  const blob = new Blob([JSON.stringify(data,null,2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'ciberrisk_datos.json';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+function importJSON(event){
+  const file = event.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try{
+      const data = JSON.parse(e.target.result);
+      assets = data.assets || [];
+      risks = data.risks || [];
+      notes = data.notes || [];
+      seq = data.seq || seq;
+      if(data.org) document.getElementById('orgName').value = data.org;
+      renderAll();
+      alert('Datos importados correctamente.');
+    }catch(err){ alert('El archivo no es un JSON válido de CiberRisk.'); }
+  };
+  reader.readAsText(file);
+}
+
+/* ---------- RENDER GENERAL ---------- */
+function renderAll(){
+  renderAssets();
+  renderRisks();
+  renderTreatment();
+  renderResidual();
+  renderNotes();
+  renderMonitoreo();
+}
+renderAll();
+</script>
+</body>
+</html>
